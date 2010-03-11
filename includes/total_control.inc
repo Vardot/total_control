@@ -198,7 +198,7 @@ function total_control_add_views_page_display(&$view, $content_type, $machine_ty
   $filters = total_control_add_filters($machine_type);
   $handler->override_option('filters', $filters);
   
-  $machine_path =  str_replace('_', '-', $object->type);
+  $machine_path =  str_replace('_', '-', $machine_type);
   
   $handler->override_option('title', $plural_type);
   $handler->override_option('header', '<a href="/node/add/'.$machine_path.'" title="Create a new '.$content_type.'">Add a New '.$content_type.'</a>');
