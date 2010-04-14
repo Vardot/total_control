@@ -158,17 +158,20 @@ function total_control_admin_settings(){
 
 /**
  * Submit function for settings page
+ * Adds view displays based on settings.
  */
 function total_control_admin_settings_submit($form, &$form_state){
-  if ($form_state['values']['total_control_role_panels'][2] == 0){
-    // change it back and tell them why
-    $form_state['values']['total_control_role_panels'][2] = 2;
+  // Do not let all views get deleted.
+  if ($form_state['values']['total_control_role_panes'][2] == 0){
+    // change it back and tell them why.
+    $form_state['values']['total_control_role_panes'][2] = 2;
     drupal_set_message(t('You can not delete the pane view for users.  To remove it from your dashboard, use the <a href="!panels_interface">Page Manager</a>.', array('!panels_interface' => url('admin/build/pages'))));
   }
+  
   if ($form_state['values']['total_control_role_pages'][2] == 0){
-    // change it back and tell them why
+    // change it back and tell them why.
     $form_state['values']['total_control_role_pages'][2] = 2;
-    drupal_set_message('You should not delete the page view for all users.');
+    drupal_set_message('You can not delete the page view for all users. To remove it from your dashboard, disable the view via the <a href="!views_interface">Views Interface</a>.', array('!views_interface' => url('admin/build/views')));
   }
   
   $panes = variable_get('total_control_type_panes', array());
@@ -176,20 +179,28 @@ function total_control_admin_settings_submit($form, &$form_state){
   $paneview = views_get_view('control_content_panes');
   $pageview = views_get_view('control_content');
   $types = node_get_types();
-  foreach ($types as $machine => $type){
-    if (is_array($form_state['values']['total_control_type_panels'])){
-      if (array_key_exists($machine, $form_state['values']['total_control_type_panels'])) {
+  
+  foreach ($types as $machine => $type){  
+    // Compare pane values.
+    if (!($form_state['values']['total_control_type_panes'][$machine] === $panes[$machine])) {
+      if ($form_state['values']['total_control_type_panes'][$machine] === $machine){
+        drupal_set_message('adding pane view: ' . $machine);
         total_control_add_views_pane_display($paneview, $type->name, $machine);
       }
       else {
-        total_control_views_delete_pane_display($paneview, $type->name, $machine); 
+        drupal_set_message('deleting pane view: ' . $machine);
+        total_control_views_delete_pane_display($paneview, $type->name, $machine);
       }
     }
-    if (is_array($form_state['values']['total_control_type_pages'])) {
-      if (array_key_exists($machine, $form_state['values']['total_control_type_pages'])) {
+    
+    // Compare page values.
+    if (!($form_state['values']['total_control_type_pages'][$machine] === $pages[$machine])) {
+      if ($form_state['values']['total_control_type_pages'][$machine] === $machine){
+        drupal_set_message('adding page view: ' . $machine);
         total_control_add_views_page_display($pageview, $type->name, $machine); 
       }
       else {
+        drupal_set_message('deleting page view: ' . $machine);
         total_control_views_delete_page_display($pageview, $type->name, $machine); 
       }
     }
