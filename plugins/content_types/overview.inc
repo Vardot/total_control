@@ -37,7 +37,7 @@ $plugin = array(
  * ctools_plugin_example_total_control_panel_pages_content_type_admin_title.
  *
  */
-function total_control_overview_content_type_admin_title($subtype, $conf, $context) {
+function total_control_overview_content_type_admin_title($subtype = NULL, $conf = NULL, $context = NULL) {
     return t('Site Overview');
 }
 
@@ -69,8 +69,7 @@ function total_control_overview_content_type_admin_info($subtype, $conf, $contex
 function total_control_overview_content_type_render($subtype, $conf, $panel_args, &$context) {
   $block = new stdClass();
   $block->module = t('total_control');
-  $pane = total_control_overview_ctools_content_types();
-  $block->title = $pane['title'];
+  $block->title = total_control_overview_content_type_admin_title();
   
   $types = node_get_types('types');  
   $overview_cnt = array();
@@ -148,12 +147,14 @@ function total_control_overview_content_type_edit_form(&$form, &$form_state) {
   $type_options = array();
   $type_defaults = array();
   $comment_defaults = array();
-  foreach ($types as $type => $object){
-    $type_options[$type] = $object->name;
-    $type_defaults[] = $type;
-    if ($type == 'blog' || $type == 'forum topic'){
-      $comment_defaults[] = $type;
-    }
+  if (is_array($types)){
+    foreach ($types as $type => $object){
+      $type_options[$type] = $object->name;
+      $type_defaults[] = $type;
+      if ($type == 'blog' || $type == 'forum topic'){
+        $comment_defaults[] = $type;
+      }
+    } 
   }
   $form['types'] = array(
     '#type' => 'checkboxes',
@@ -188,11 +189,13 @@ function total_control_overview_content_type_edit_form(&$form, &$form_state) {
   $roles = user_roles(TRUE);
   $roles_options = array();
   $roles_defaults = array();
-  foreach ($roles as $rid => $role){
-    if ($rid != 2){
-      $roles_options[$rid] = $role;
-      $roles_defaults[] = $rid;
-    }
+  if (is_array($roles)){
+    foreach ($roles as $rid => $role){
+      if ($rid != 2){
+        $roles_options[$rid] = $role;
+        $roles_defaults[] = $rid;
+      }
+    } 
   }
   if (!empty($roles_options)){
     $form['roles'] = array(
