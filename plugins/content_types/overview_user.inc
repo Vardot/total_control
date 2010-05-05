@@ -72,38 +72,8 @@ function total_control_overview_user_content_type_render($subtype, $conf, $panel
   $block->module = t('total_control');
   $block->title = total_control_overview_user_content_type_admin_title();
 
-  $types = node_get_types('types');  
-  $overview = array();
-  
-  // User Overview
-  if (!$conf['user'] || $conf['user'] == 1){  // compare against user option on pane config
-    $user_query = db_query("SELECT count(*) FROM {users}");
-    $total['users_all'] = format_plural(db_result($user_query), '1 total user', '@count total users');
-    $user_active_query = db_query("SELECT count(*) FROM {users} WHERE status = 1 AND login != 0");
-    $total['users_active'] = format_plural(db_result($user_active_query), '1 active user', '@count active users');
-    $user_block_query = db_query("SELECT count(*) FROM {users} WHERE status = 0");
-    $total['users_block'] = format_plural(db_result($user_block_query), '1 blocked user', '@count blocked users');
-    $overview[] = $total['users_all'];
-    $overview[] = $total['users_active'];
-    $overview[] = $total['users_block'];
-  }
-  
-  // Roles Overview
-  $roles = user_roles(TRUE);
-  $total['users_roles'] = '';
-  foreach ($roles as $rid => $role){
-    if ((!$conf['roles'] || ($conf['roles'][$rid])) && $rid != 2){  // compare against roles option on pane config
-      $user_role_query = db_query("SELECT count(*) FROM {users} u INNER JOIN {users_roles} r on u.uid = r.uid WHERE r.rid = %d", $rid);
-      $total['users_role_'.$rid] .= format_plural(db_result($user_role_query), '1 user', '@count users');
-      $total['users_role_'.$rid] .= ' in role: '.$role;
-      $overview[] = $total['users_role_'.$rid];
-    } // if not auth
-  } // foreach
-  
-  // assemble content
-  $content =  '<div class="total-control-user-overview">';
-  $content .= theme('item_list', $overview);
-  $content .= '</div>';
+  $overview = total_control_get_user_overview($conf);
+  $content = theme('total_control_overview_users', $overview);
 
   $block->content = $content;
   return $block;
@@ -116,30 +86,8 @@ function total_control_overview_user_content_type_render($subtype, $conf, $panel
  *
  */
 function total_control_overview_user_content_type_edit_form(&$form, &$form_state) {
-  $conf = $form_state['conf'];
   
-  $form['user'] = array(
-    '#type' => 'checkbox',
-    '#title' => t('Include User Stats'),
-    '#default_value' => ($conf['user'])? $conf['user']: TRUE,
-    );
-  $roles = user_roles(TRUE);
-  $roles_options = array();
-  $roles_defaults = array();
-  foreach ($roles as $rid => $role){
-    if ($rid != 2){
-      $roles_options[$rid] = $role;
-      $roles_defaults[] = $rid;
-    }
-  }
-  if (!empty($roles_options)){
-    $form['roles'] = array(
-      '#type' => 'checkboxes',
-      '#title' => t('Include User counts for Roles'),
-      '#options' => $roles_options,
-      '#default_value' => ($conf['roles'])? $conf['roles']: $roles_defaults,
-      );
-  }
+  total_control_get_user_overview_form($form, $form_state);
 
   return $form;
 }

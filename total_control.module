@@ -128,3 +128,23 @@ function total_control_user($op, &$edit, &$account, $category = NULL){
 function total_control_views_pre_render(&$view) {
  // TODO
 }
+
+/*
+ * Implementation of hook_theme().
+ */
+function total_control_theme(){
+  return array(
+    'total_control_overview' => array(
+      'arguments' => array('overview' => NULL),
+      'file' => 'total_control.theme.inc',
+      ),
+    'total_control_overview_content' => array(
+      'arguments' => array('overview' => NULL),
+      'file' => 'total_control.theme.inc',
+      ),
+    'total_control_overview_users' => array(
+      'arguments' => array('overview' => NULL),
+      'file' => 'total_control.theme.inc',
+      ),
+    );
+}

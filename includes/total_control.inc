@@ -198,7 +198,7 @@ function total_control_add_views_page_display(&$view, $content_type, $machine_ty
   $filters = total_control_add_filters($machine_type);
   $handler->override_option('filters', $filters);
   
-  $machine_path =  str_replace('_', '-', $machine_type);
+  $machine_path =  str_replace('_', '-', $object->type);
   
   $handler->override_option('title', $plural_type);
   $handler->override_option('header', '<a href="/node/add/'.$machine_path.'" title="Create a new '.$content_type.'">Add a New '.$content_type.'</a>');
@@ -342,4 +342,174 @@ function _total_control_pluralize($word){
    $plural = $word . 's';
  }
  return $plural;
+}
+
+/**
+ * Retrieves Content Overview Form Fields
+ *
+ * @param $form
+ *   The panels setting form
+ * @param $form_state
+ *
+ */
+function total_control_get_content_overview_form(&$form, &$form_state){
+  $conf = $form_state['conf'];
+  
+  $types = node_get_types('types');
+  $type_options = array();
+  $type_defaults = array();
+  $comment_defaults = array();
+  foreach ($types as $type => $object){
+    $type_options[$type] = $object->name;
+    $type_defaults[] = $type;
+    if ($type == 'blog' || $type == 'forum topic'){
+      $comment_defaults[] = $type;
+    }
+  }
+  $form['types'] = array(
+    '#type' => 'checkboxes',
+    '#title' => t('Include Stats on Content Types'),
+    '#options' => $type_options,
+    '#default_value' => $type_defaults,
+    );
+  if (module_exists('comment')){
+    $form['comments'] = array(
+      '#type' => 'checkboxes',
+      '#title' => t('Include Comment Stats for Content Types'),
+      '#options' => $type_options,
+      '#default_value' => $comment_defaults,
+      );
+    $spam_options = array(
+      0 => t('no'), 
+      1 => t('Include Spam Comment count'));
+    $form['spam'] = array(
+      '#type' => 'checkbox',
+      '#title' => t('Include Spam Comment count'),
+      '#options' => $spam_options,
+      '#default_value' => ($form_state['op'] == 'add')? TRUE : $conf['spam'],
+      );
+  }
+
+  return $form;
+}
+
+/**
+ * Retrieves Content Overview
+ *
+ * @param $defaults
+ *   Default pane settings
+ *
+ */
+function total_control_get_content_overview($defaults){
+  $types = node_get_types('types');  
+  $overview = array();
+  
+  // get total content count
+  $node_count = db_result(db_query("SELECT COUNT(*) FROM {node}"));
+  $overview[] = $node_count . ' Total items';
+  
+  if (module_exists('comment')){
+    $comment_count = db_result(db_query("SELECT COUNT(*) FROM {comments}"));
+    $overview[] = $node_count . ' Total comments';
+  }
+  
+  foreach ($types as $type => $object){
+    if (empty($defaults['types']) || (isset($defaults['types']) && $defaults['types'][$type])){  // compare against type option on pane config
+      $type_query = db_query("SELECT count(*) FROM {node} WHERE type = '%s' and status = 1", $type);
+      $total[$type] = format_plural(db_result($type_query), '1 '.$object->name.' item', '@count '.$object->name.' items');
+      
+      $comment_setting = variable_get('comment_'. $type, 'comment');
+      if ((module_exists('comment')) && (($comment_setting != 0) || (isset($defaults['comments']) && $defaults['comments'][$type]))){ // compare against comment option on pane config
+        $comment_query = db_query("SELECT count(DISTINCT cid) FROM {comments} c INNER JOIN {node} n ON c.nid = n.nid WHERE n.type = '%s' and c.status = 1 AND n.status = 1", $type);
+        $total[$type.'_comments'] =  format_plural(db_result($comment_query), '1 comment', '@count comments');
+        
+        if (isset($defaults['spam']) && $defaults['spam'] == 1){ // compare against comment option on pane config
+          $spam_query = db_query("SELECT count(DISTINCT c.cid) FROM {comments} c INNER JOIN {node} n ON c.nid = n.nid WHERE n.type = '%s' and c.status = 0 AND n.status = 1", $type);
+          $total[$type.'_comments_spam'] = format_plural(db_result($spam_query), '1 spam', '@count spam');
+        } // if spam
+      } // if comment
+      
+      $line =  $total[$type];
+      $line .= (isset($total[$type.'_comments']))? ' with ' . $total[$type.'_comments'] : '' ;
+      $line .= (isset($total[$type.'_comments_spam']))? ' (' . $total[$type.'_comments_spam'].')' : '' ;
+      $overview[] = $line;
+    } // if type
+  } // foreach
+  
+  return $overview;
+}
+
+/**
+ * Retrieves User Overview Form Fields
+ *
+ * @param $form
+ *   The panels setting form
+ * @param $form_state
+ *
+ */
+function total_control_get_user_overview_form(&$form, &$form_state){
+  $conf = $form_state['conf'];
+  
+  $form['user'] = array(
+    '#type' => 'checkbox',
+    '#title' => t('Include User Stats'),
+    '#default_value' => ($conf['user'])? $conf['user']: TRUE,
+    );
+  $roles = user_roles(TRUE);
+  $roles_options = array();
+  $roles_defaults = array();
+  foreach ($roles as $rid => $role){
+    if ($rid != 2){
+      $roles_options[$rid] = $role;
+      $roles_defaults[] = $rid;
+    }
+  }
+  if (!empty($roles_options)){
+    $form['roles'] = array(
+      '#type' => 'checkboxes',
+      '#title' => t('Include User counts for Roles'),
+      '#options' => $roles_options,
+      '#default_value' => ($conf['roles'])? $conf['roles']: $roles_defaults,
+      );
+  }
+  
+  return $form;
+}
+
+/**
+ * Retrieves User Overview
+ *
+ * @param $defaults
+ *   Default pane settings
+ *
+ */
+function total_control_get_user_overview($defaults){
+  $overview = array();
+  
+  // User Overview
+  if (!$defaults['user'] || $defaults['user'] == 1){
+    $user_query = db_query("SELECT count(*) FROM {users}");
+    $total['users_all'] = format_plural(db_result($user_query), '1 total user', '@count total users');
+    $user_active_query = db_query("SELECT count(*) FROM {users} WHERE status = 1 AND login != 0");
+    $total['users_active'] = format_plural(db_result($user_active_query), '1 active user', '@count active users');
+    $user_block_query = db_query("SELECT count(*) FROM {users} WHERE status = 0");
+    $total['users_block'] = format_plural(db_result($user_block_query), '1 blocked user', '@count blocked users');
+    $overview[] = $total['users_all'];
+    $overview[] = $total['users_active'];
+    $overview[] = $total['users_block'];
+  }
+  
+  // Roles Overview
+  $roles = user_roles(TRUE);
+  $total['users_roles'] = '';
+  foreach ($roles as $rid => $role){
+    if ((!$defaults['roles'] || ($defaults['roles'][$rid])) && $rid != 2){
+      $user_role_query = db_query("SELECT count(*) FROM {users} u INNER JOIN {users_roles} r on u.uid = r.uid WHERE r.rid = %d", $rid);
+      $total['users_role_'.$rid] .= format_plural(db_result($user_role_query), '1 user', '@count users');
+      $total['users_role_'.$rid] .= ' in role: '.$role;
+      $overview[] = $total['users_role_'.$rid];
+    } // if not auth
+  } // foreach
+  
+  return $overview;
 }
