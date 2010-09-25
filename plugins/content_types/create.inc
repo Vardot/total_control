@@ -102,9 +102,7 @@ function total_control_create_content_type_render($subtype, $conf, $panel_args, 
   }
       
   // assemble content
-  $content =  '<div class="total-control-content-overview">';
-  $content .=     theme('item_list', $create);
-  $content .= '</div>';
+  $content =  theme('total_control_create', $create);
 
   $block->content = $content;
   return $block;

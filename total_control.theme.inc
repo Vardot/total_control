@@ -42,3 +42,14 @@ function theme_total_control_overview_users($overview){
   
   return $content;
 }
+
+/*
+ * Theme function for create content pane.
+ */
+function theme_total_control_create($create){
+  $content =  '<div class="total-control-content-overview">';
+  $content .=     theme('item_list', $create);
+  $content .= '</div>';
+  
+  return $content;
+}

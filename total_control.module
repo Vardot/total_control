@@ -146,5 +146,9 @@ function total_control_theme(){
       'arguments' => array('overview' => NULL),
       'file' => 'total_control.theme.inc',
       ),
+    'total_control_create' => array(
+      'arguments' => array('create' => NULL),
+      'file' => 'total_control.theme.inc',
+      ),
     );
 }
