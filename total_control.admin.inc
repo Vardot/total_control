@@ -61,7 +61,10 @@ function total_control_admin_settings(){
   $role_options = array();
   $role_defaults = array(2);
   foreach ($roles as $rid => $role){
-    $role_options[$rid] = $role . 's';
+    // Don't provide an option that is not changeable.
+    if ($rid != 2){
+     $role_options[$rid] = $role; 
+    }
   }
   if (!empty($auto_pane_default) && !($auto_pane_default['role'] === 0)){
     $disable_role_pane = TURE;
@@ -108,29 +111,38 @@ function total_control_admin_settings(){
     '#disabled' => $disable_type_page,
     );
   
-  // User roles, pages and panes
+  // User roles, pages and panes.
   $form['users'] = array(
     '#type' => 'fieldset',
     '#title' => t('Types of users: pages and panes'),
     '#collapsible' => TRUE,
     '#collapsed' => $collapse_role,
-    );  
-  $form['users']['total_control_role_panels'] = array(
-    '#type' => 'checkboxes',
-    '#title' => t('On the Dashboard'),
-    '#options' => $role_options,
-    '#description' => t('Make panes on the dashboard for these user types'),
-    '#default_value' => variable_get('total_control_role_panels', $role_defaults),
     );
-  $form['users']['total_control_role_pages'] = array(
-    '#type' => 'checkboxes',
-    '#title' => t('Administration Pages'),
-    '#options' => $role_options,
-    '#description' => t('Make administration pages for these user types'),
-    '#default_value' => variable_get('total_control_role_pages', $role_defaults),
-    );
+  if (!empty($role_options)) {
+    $form['users']['total_control_role_panels'] = array(
+      '#type' => 'checkboxes',
+      '#title' => t('On the Dashboard'),
+      '#options' => $role_options,
+      '#description' => t('Make panes on the dashboard for these user roles.  A pane is always provided for the Authenticated user role.'),
+      '#default_value' => variable_get('total_control_role_panels', $role_defaults),
+      );
+    $form['users']['total_control_role_pages'] = array(
+      '#type' => 'checkboxes',
+      '#title' => t('Administration Pages'),
+      '#options' => $role_options,
+      '#description' => t('Make administration pages for these user roles.  A page is always provided for the Authenticated user role.'),
+      '#default_value' => variable_get('total_control_role_pages', $role_defaults),
+      );
+  }
+  else {
+    $form['users']['total_control_role_info'] = array(
+      '#type' => 'markup',
+      '#title' => t('User role options'),
+      '#value' => '<p>' . t('As you add user roles to your site, more options will be made available to you here.') . '</p>',
+      );
+    }
     
-  // Automatically add displays
+  // Automatically add displays.
   $form['auto'] = array(
     '#type' => 'fieldset',
     '#title' => t('Advanced Settings: Automatically add pages and panes'),
@@ -141,7 +153,7 @@ function total_control_admin_settings(){
     '#type' => 'checkboxes',
     '#title' => t('On the Dashboard'),
     '#options' => $auto_options,
-    '#description' => t('Automatically make panes on the dashboard when new content types or roles are added.'),
+    '#description' => t('Automatically make panes on the dashboard when new content types or roles added.'),
     '#default_value' => $auto_pane_default,
     );
   $form['auto']['total_control_auto_pages'] = array(
@@ -161,43 +173,44 @@ function total_control_admin_settings(){
  * Adds view displays based on settings.
  */
 function total_control_admin_settings_submit($form, &$form_state){
-  // Do not let all views get deleted.
-  if ($form_state['values']['total_control_role_panes'][2] == 0){
-    // change it back and tell them why.
-    $form_state['values']['total_control_role_panes'][2] = 2;
-    drupal_set_message(t('You can not delete the pane view for users.  To remove it from your dashboard, use the <a href="!panels_interface">Page Manager</a>.', array('!panels_interface' => url('admin/build/pages'))));
-  }
   
-  if ($form_state['values']['total_control_role_pages'][2] == 0){
-    // change it back and tell them why.
-    $form_state['values']['total_control_role_pages'][2] = 2;
-    drupal_set_message('You can not delete the page view for all users. To remove it from your dashboard, disable the view via the <a href="!views_interface">Views Interface</a>.', array('!views_interface' => url('admin/build/views')));
-  }
-  
-  $panes = variable_get('total_control_type_panes', array());
+  $panes = variable_get('total_control_type_panels', array());
   $pages = variable_get('total_control_type_pages', array());
   $paneview = views_get_view('control_content_panes');
   $pageview = views_get_view('control_content');
   $types = node_get_types();
   
   foreach ($types as $machine => $type){  
-    // Compare pane values.
-    if (!($form_state['values']['total_control_type_panes'][$machine] === $panes[$machine])) {
-      if ($form_state['values']['total_control_type_panes'][$machine] === $machine){
-        drupal_set_message('adding pane view: ' . $machine);
-        total_control_add_views_pane_display($paneview, $type->name, $machine);
+    // Check to see if something has changed for pane settings.
+    if (!($form_state['values']['total_control_type_panels'][$machine] === $panes[$machine])) {
+      if ($form_state['values']['total_control_type_panels'][$machine] === $machine){
+        // Add a new view display, but prevent overwriting existing views.
+        if (!$paneview->display['pane_tc_'.$machine]) {
+          drupal_set_message('adding pane view: ' . $machine);
+          total_control_add_views_pane_display($paneview, $machine, $type->name);
+        }
+        else {
+          drupal_set_message(t('Total Control was unable to create your !type pane view because a view already exists with the name: !name', array('!type' => $type->name, '!name' => 'pane_tc_'.$machine)));
+        }
       }
       else {
+        // Delete the view display.
         drupal_set_message('deleting pane view: ' . $machine);
-        total_control_views_delete_pane_display($paneview, $type->name, $machine);
+        total_control_views_delete_pane_display($machine);
       }
     }
     
-    // Compare page values.
+    // Check to see if something has changed for page settings.
     if (!($form_state['values']['total_control_type_pages'][$machine] === $pages[$machine])) {
       if ($form_state['values']['total_control_type_pages'][$machine] === $machine){
-        drupal_set_message('adding page view: ' . $machine);
-        total_control_add_views_page_display($pageview, $type->name, $machine); 
+        // Add a new view display, but prevent overwriting existing views.
+        if (!$pageview->display['page_tc_'.$machine]) {
+          drupal_set_message('adding page view: ' . $machine);
+          total_control_add_views_page_display($pageview, $machine, $type->name);
+        }
+        else {
+          drupal_set_message(t('Total Control was unable to create your !type page view because a view already exists with the name: !name', array('!type' => $type->name, '!name' => 'pane_tc_'.$machine)));
+        }
       }
       else {
         drupal_set_message('deleting page view: ' . $machine);

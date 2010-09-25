@@ -94,7 +94,7 @@ function total_control_views_delete_page_display($type){
   $view = views_get_view('control_content');
   unset($view->display['page_tc_'.$type]);
   $view->save();
-  menu_cache_clear_all();
+  menu_rebuild(); // force a menu rebuild when a view is deleted.
   return;
 }
 
@@ -221,7 +221,7 @@ function total_control_add_views_page_display(&$view, $content_type, $machine_ty
   
   // save the view, flush the menu cache, and return
   $view->save();
-  menu_cache_clear_all();
+  menu_rebuild(); // force a menu rebuild when a view is deleted.
   return;
 }
 
