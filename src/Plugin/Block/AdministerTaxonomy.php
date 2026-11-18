@@ -161,9 +161,7 @@ class AdministerTaxonomy extends BlockBase implements BlockPluginInterface, Cont
       ],
     ];
     $destination = $this->redirectDestination->getAsArray();
-    $options = [
-      $destination,
-    ];
+    $options = ['query' => $destination];
     $rows = [];
     if (!empty($vocabs)) {
       foreach ($vocabs as $key => $vocab) {
@@ -188,18 +186,15 @@ class AdministerTaxonomy extends BlockBase implements BlockPluginInterface, Cont
                 Link::fromTextAndUrl($this->t('Configure'),
                   new Url('entity.taxonomy_vocabulary.edit_form', [
                     'taxonomy_vocabulary' => $vocab->get('vid'),
-                    'options' => $options,
-                  ]))->toString(),
+                  ], $options))->toString(),
                 Link::fromTextAndUrl($this->t('Manage categories'),
                   new Url('entity.taxonomy_vocabulary.overview_form', [
                     'taxonomy_vocabulary' => $vocab->get('vid'),
-                    'options' => $options,
-                  ]))->toString(),
+                  ], $options))->toString(),
                 Link::fromTextAndUrl($this->t('Add new category'),
                   new Url('entity.taxonomy_term.add_form', [
                     'taxonomy_vocabulary' => $vocab->get('vid'),
-                    'options' => $options,
-                  ]))->toString(),
+                  ], $options))->toString(),
               ],
             ];
           }
@@ -217,7 +212,7 @@ class AdministerTaxonomy extends BlockBase implements BlockPluginInterface, Cont
     $link = NULL;
     if ($this->currentUser->hasPermission('administer taxonomy')) {
       $link = Link::fromTextAndUrl($this->t('Taxonomy administration'),
-      new Url('entity.taxonomy_vocabulary.collection', $options));
+      new Url('entity.taxonomy_vocabulary.collection', [], $options));
     }
 
     $body_data = [

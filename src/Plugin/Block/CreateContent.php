@@ -102,9 +102,7 @@ class CreateContent extends BlockBase implements BlockPluginInterface, Container
     $links = [];
     $config = $this->getConfiguration();
     $destination = $this->redirectDestination->getAsArray();
-    $options = [
-      $destination,
-    ];
+    $options = ['query' => $destination];
 
     foreach ($types as $type => $object) {
       // Check against pane config for type.
@@ -118,8 +116,7 @@ class CreateContent extends BlockBase implements BlockPluginInterface, Container
             ['@space' => ' ']) . $object->get('name'),
             new Url('node.add', [
               'node_type' => $object->get('type'),
-              'options' => $options,
-            ]))->toString();
+            ], $options))->toString();
         }
       }
     }

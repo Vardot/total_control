@@ -137,9 +137,7 @@ class AdministerPanelPages extends BlockBase implements BlockPluginInterface, Co
       ],
     ];
     $destination = $this->redirectDestination->getAsArray();
-    $options = [
-      $destination,
-    ];
+    $options = ['query' => $destination];
 
     foreach ($panels as $panel) {
       $rows[] = [
@@ -149,13 +147,11 @@ class AdministerPanelPages extends BlockBase implements BlockPluginInterface, Co
             new Url('entity.page.edit_form', [
               'machine_name' => $panel->get('id'),
               'step' => 'general',
-              'options' => $options,
-            ]))->toString(),
+            ], $options))->toString(),
           Link::fromTextAndUrl($this->t('Disable'),
             new Url('entity.page.disable', [
               'page' => $panel->get('id'),
-              'options' => $options,
-            ]))->toString(),
+            ], $options))->toString(),
         ],
       ];
     }
